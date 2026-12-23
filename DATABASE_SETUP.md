@@ -110,28 +110,21 @@ mvn spring-boot:run
 - `SPRING_REDIS_PASSWORD=你的Redis密码`（Spring Boot 2.7 支持 `spring.redis.password`）
 - `SPRING_DATASOURCE_URL='jdbc:mysql://db.example.com:3306/ops_ticket?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=true&allowPublicKeyRetrieval=false'`
 
-**Docker Compose 接入外部数据库**：`docker-compose.yml` 里把 `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`JWT_SECRET` 写死了。接真实数据库时不要直接改这个文件，而是在同目录新建 `docker-compose.override.yml`（已被 `.gitignore` 忽略的 `.env` 也可配合使用）：
+**Docker Compose 接入外部数据库**：`docker-compose.yml` 里把 `MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`JWT_SECRET` 写死了。接真实数据库时做三处改动：
 
-```yaml
-services:
-  mysql: # 不使用 compose 自带的 MySQL，改连外部实例
-    profiles: ["disabled"]
-  backend:
-    environment:
-      MYSQL_HOST: db.example.com
-      MYSQL_PORT: 3306
-      MYSQL_DB: ops_ticket
-      MYSQL_USER: ops_app
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在环境变量中设置}
-      REDIS_HOST: redis.example.com
-      REDIS_PORT: 6379
-      JWT_SECRET: ${JWT_SECRET:?请在环境变量中设置}
-      AI_BASE_URL: ${AI_BASE_URL:-}
-      AI_API_KEY: ${AI_API_KEY:-}
-      AI_MODEL: ${AI_MODEL:-qwen-plus}
-```
-
-然后执行：`MYSQL_PASSWORD=... JWT_SECRET=... docker compose up -d --build backend frontend ai-mock redis`。
+1. 删除 `mysql` 服务块，以及 `backend.depends_on` 下的 `mysql` 项（不再启动容器版 MySQL）；
+2. 把 `backend.environment` 中的数据库相关值改成从环境变量读取：
+   ```yaml
+   MYSQL_HOST: ${MYSQL_HOST:?请设置外部 MySQL 地址}
+   MYSQL_PORT: ${MYSQL_PORT:-3306}
+   MYSQL_DB: ops_ticket
+   MYSQL_USER: ${MYSQL_USER:?请设置数据库账号}
+   MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请设置数据库密码}
+   REDIS_HOST: ${REDIS_HOST:?请设置 Redis 地址}
+   REDIS_PORT: ${REDIS_PORT:-6379}
+   JWT_SECRET: ${JWT_SECRET:?请设置 JWT 密钥}
+   ```
+3. 在同目录新建 `.env`（已被 `.gitignore` 忽略）填入上述变量，或在命令行导出后再执行 `docker compose up -d --build`。
 
 ---
 
