@@ -1,0 +1,40 @@
+name: order-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**"
+  pull_request:
+    paths:
+      - "**"
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "8"
+          cache: maven
+      - name: Compile
+        run: mvn -B -DskipTests compile
+      - name: Run unit tests
+        run: mvn -B test
+      - name: Check code style (spotless-free basic check)
+        run: |
+          echo "Basic style gate: no tabs in Java sources"
+          if grep -rnP "\t" src/main/java src/test/java; then
+            echo "Found tab characters, please use 4 spaces."
+            exit 1
+          fi
+          echo "Style check passed."
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports

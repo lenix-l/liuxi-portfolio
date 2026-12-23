@@ -1,0 +1,55 @@
+name: ai-code-review-gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "**/*.java"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  ai-review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Collect Java diff
+        run: |
+          git diff origin/${{ github.base_ref }}...HEAD -- '*.java' > diff.txt || true
+          echo "diff lines: $(wc -l < diff.txt)"
+
+      - name: Skip when no Java change
+        id: diff_check
+        run: |
+          if [ ! -s diff.txt ]; then
+            echo "empty=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "empty=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Call LLM code review
+        if: steps.diff_check.outputs.empty == 'false'
+        env:
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+        run: python3 scripts/call_llm.py --prompt prompts/code-review.md --diff diff.txt --out review.json
+
+      - name: Review gate (blocks merge on high severity)
+        if: steps.diff_check.outputs.empty == 'false'
+        run: python3 scripts/review_gate.py --input review.json --summary review-summary.md
+
+      - name: Upload review result
+        if: always() && steps.diff_check.outputs.empty == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-review-result
+          path: |
+            review.json
+            review-summary.md
+          if-no-files-found: ignore

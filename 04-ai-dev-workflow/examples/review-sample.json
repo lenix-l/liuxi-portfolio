@@ -1,0 +1,29 @@
+{
+  "issues": [
+    {
+      "file": "src/main/java/com/example/order/OrderService.java",
+      "line": 58,
+      "type": "NULL_POINTER",
+      "severity": "high",
+      "message": "orderMapper.selectOne 可能返回 null，此处直接调用 getStatus() 会触发 NPE",
+      "suggestion": "先判空并在订单不存在时抛出业务异常"
+    },
+    {
+      "file": "src/main/java/com/example/order/OrderService.java",
+      "line": 96,
+      "type": "SWALLOWED_EXCEPTION",
+      "severity": "medium",
+      "message": "catch 块只打印堆栈，后续仍继续执行回补库存逻辑，可能掩盖失败",
+      "suggestion": "记录日志后向上抛出或显式标记事务回滚"
+    },
+    {
+      "file": "src/main/java/com/example/util/FileExportUtil.java",
+      "line": 21,
+      "type": "RESOURCE_LEAK",
+      "severity": "high",
+      "message": "FileOutputStream 未关闭，异常路径下会泄漏文件句柄",
+      "suggestion": "使用 try-with-resources 包裹输出流"
+    }
+  ],
+  "summary": "共发现 3 个问题，其中 high 级别 2 个"
+}

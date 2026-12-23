@@ -1,0 +1,290 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  background: #0f1115;
+  color: #e8eaed;
+}
+
+.app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.stats {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  color: #9aa4b2;
+}
+
+.card {
+  background: #171a21;
+  border: 1px solid #252a34;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.muted {
+  color: #9aa4b2;
+}
+
+.small {
+  font-size: 12px;
+}
+
+.upload-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.upload-head h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.upload-head p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background: #3b82f6;
+  color: #fff;
+  cursor: pointer;
+}
+
+button.ghost {
+  background: #232833;
+  color: #e8eaed;
+}
+
+.batch-message {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #7dd3fc;
+}
+
+.progress-list {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.progress-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.progress-name {
+  width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: #252a34;
+  overflow: hidden;
+}
+
+.progress-bar i {
+  display: block;
+  height: 100%;
+  background: #3b82f6;
+  transition: width 0.2s;
+}
+
+.command-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.command-bar input[type="text"],
+.command-bar > input {
+  flex: 1;
+  font: inherit;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid #2b313d;
+  background: #0f1115;
+  color: #e8eaed;
+  outline: none;
+}
+
+.command-bar > input:focus {
+  border-color: #3b82f6;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #9aa4b2;
+  white-space: nowrap;
+}
+
+.filter-tip {
+  font-size: 12px;
+  color: #9aa4b2;
+}
+
+.filter-tip code {
+  color: #7dd3fc;
+}
+
+.error {
+  background: #3b1d1d;
+  color: #fca5a5;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.gallery {
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+  overflow-y: auto;
+  background: #12151b;
+  border: 1px solid #252a34;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.gallery-canvas {
+  position: relative;
+  width: 100%;
+}
+
+.cell {
+  position: absolute;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1f242d;
+  cursor: default;
+}
+
+.cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cell.picked {
+  outline: 2px solid #f59e0b;
+}
+
+.cell.status-error {
+  opacity: 0.6;
+}
+
+.placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #9aa4b2;
+}
+
+.cell-top {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: flex;
+  gap: 4px;
+}
+
+.score,
+.burst {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fbbf24;
+}
+
+.burst {
+  color: #93c5fd;
+}
+
+.cell-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+}
+
+.tags {
+  font-size: 11px;
+  color: #e5e7eb;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick-btn {
+  background: transparent;
+  padding: 0 2px;
+  font-size: 16px;
+  color: #fbbf24;
+  line-height: 1;
+}

@@ -1,0 +1,64 @@
+name: ai-unit-test-generate
+
+# 手动触发：为指定 Java 源文件生成初始单测，并自动提交到新分支供人工复核。
+# 人工验收标准见 checklist/acceptance.md。
+on:
+  workflow_dispatch:
+    inputs:
+      source_file:
+        description: "需要生成单测的 Java 源文件路径"
+        required: true
+        default: "src/main/java/com/example/order/OrderService.java"
+      target_test_file:
+        description: "生成测试类的目标路径"
+        required: true
+        default: "src/test/java/com/example/order/OrderServiceGeneratedTest.java"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate unit test with LLM
+        env:
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+        run: |
+          cp "${{ inputs.source_file }}" source.txt
+          python3 scripts/call_llm.py --prompt prompts/unit-test.md --diff source.txt --out raw.json
+
+      - name: Extract Java code from model output
+        run: |
+          python3 - <<'PY'
+          import json, re
+          data = json.load(open("raw.json", encoding="utf-8"))
+          text = data.get("content") or ""
+          match = re.search(r"```java\s*(.*?)```", text, re.S)
+          code = match.group(1) if match else text
+          if not code.strip():
+              raise SystemExit("模型未返回可用的测试代码")
+          target = "${{ inputs.target_test_file }}"
+          import os
+          os.makedirs(os.path.dirname(target), exist_ok=True)
+          open(target, "w", encoding="utf-8").write(code)
+          print("written", target)
+          PY
+
+      - name: Create pull request for human review
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: ai/unit-test-${{ github.run_id }}
+          title: "test: AI 生成 ${{ inputs.source_file }} 初始单测（待人工复核）"
+          body: |
+            AI 生成的初始单测，合并前请按 `checklist/acceptance.md` 逐条验收：
+            - 是否可独立运行
+            - 断言是否对应可解释的业务规则
+            - 删除 / 重写无意义用例
+          labels: ai-generated, unit-test
+          add-paths: ${{ inputs.target_test_file }}

@@ -1,0 +1,44 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ops-ticket-platform
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:ops_ticket}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:root123456}
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    timeout: 2s
+  sql:
+    init:
+      mode: never # 首次部署可改为 always，使用 classpath:schema.sql 初始化
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+app:
+  jwt:
+    # 生产环境请通过环境变量覆盖，长度不少于 32 字节
+    secret: ${JWT_SECRET:liuxi-ops-ticket-platform-jwt-secret-key-2026-change-me}
+    expire-minutes: ${JWT_EXPIRE_MINUTES:720}
+  permission:
+    cache-ttl-minutes: 30
+  ai:
+    # 兼容 OpenAI Chat Completions 协议的服务地址；留空时走本地规则分类兜底
+    base-url: ${AI_BASE_URL:}
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:qwen-plus}
+    timeout-ms: 3000
+
+logging:
+  level:
+    com.liuxi.ops: info
