@@ -56,6 +56,10 @@
 - Python 3.11+（项目 03/04）
 - 可选：Docker / Docker Compose（项目 01 一键启动）
 
+## 接入真实数据库
+
+本仓库默认使用本地演示凭据（MySQL `root123456`、Redis 无密码、项目 03 默认 SQLite）。上线或接入自有数据库前，请按 [DATABASE_SETUP.md](./DATABASE_SETUP.md) 配置最小权限账号、环境变量与初始化脚本，并替换演示用户与 `JWT_SECRET`。
+
 ## 目录约定
 
 每个项目目录下都有自己的 `README.md`，包含设计说明、目录结构、启动方式、接口与测试说明，以及与该段简历经历的对应关系说明。
