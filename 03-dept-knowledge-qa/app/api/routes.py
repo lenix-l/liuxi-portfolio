@@ -1,12 +1,13 @@
 """HTTP 路由。"""
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app.schemas import AskRequest, AskResponse, KbItem, KbListResponse
+from app.models import Document, KnowledgeBase
+from app.schemas import AskRequest, AskResponse, DocumentDetail, KbItem, KbListResponse
 from app.services.llm import default_llm_client
 from app.services.permission import PermissionService
 from app.services.qa import QAService
@@ -46,8 +47,28 @@ def ask(req: AskRequest, db: Session = Depends(get_db)) -> AskResponse:
         retriever=Retriever(db),
         llm=default_llm_client(),
         top_k=settings.top_k,
+        min_score=settings.retrieval_min_score,
     )
     return service.answer(req.user_id, req.question)
+
+
+@router.get("/documents/{doc_id}", response_model=DocumentDetail)
+def get_document(doc_id: int, user_id: int, db: Session = Depends(get_db)) -> DocumentDetail:
+    """按 sources 中的 doc_id 回到原始材料：只允许查看用户有权限的文档库内的文档。"""
+    doc = db.get(Document, doc_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="文档不存在")
+    if doc.kb_id not in build_permission_service(db).allowed_kb_ids(user_id):
+        raise HTTPException(status_code=403, detail="无权访问该文档")
+    kb = db.get(KnowledgeBase, doc.kb_id)
+    return DocumentDetail(
+        id=doc.id,
+        kb_id=doc.kb_id,
+        kb_name=kb.name if kb else "",
+        title=doc.title,
+        content=doc.content,
+        updated_at=doc.updated_at,
+    )
 
 
 @router.get("/kbs", response_model=KbListResponse)

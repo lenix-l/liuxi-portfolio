@@ -22,6 +22,25 @@ class Hit:
     title: str
     content: str
     score: float
+    snippet: str = ""
+
+
+def make_snippet(content: str, query: str, width: int = 80) -> str:
+    """截取原文中命中查询词的窗口片段（前后各约 width/2 字），便于调用方回到原文核对。"""
+    text = (content or "").strip().replace("\n", " ")
+    if not text:
+        return ""
+    lowered = text.lower()
+    for token in tokenize(query):
+        pos = lowered.find(token)
+        if pos < 0:
+            continue
+        start = max(0, pos - width // 2)
+        end = min(len(text), pos + len(token) + width // 2)
+        prefix = "…" if start > 0 else ""
+        suffix = "…" if end < len(text) else ""
+        return f"{prefix}{text[start:end]}{suffix}"
+    return text[:width] + ("…" if len(text) > width else "")
 
 
 def tokenize(text: str) -> List[str]:
@@ -46,8 +65,11 @@ class Retriever:
             return []
         return self.db.scalars(select(Document).where(Document.kb_id.in_(kb_ids))).all()
 
-    def search(self, query: str, kb_ids: Set[int], top_k: int = 3) -> List[Hit]:
-        """只在传入的 kb_ids 范围内检索，调用方必须先用权限服务计算 kb_ids。"""
+    def search(self, query: str, kb_ids: Set[int], top_k: int = 3, min_score: float = 0.0) -> List[Hit]:
+        """只在传入的 kb_ids 范围内检索，调用方必须先用权限服务计算 kb_ids。
+
+        min_score 用于过滤弱相关命中：得分低于阈值的结果不返回，由上层按「无依据」处理。
+        """
         docs = self._load_documents(kb_ids)
         if not docs:
             return []
@@ -77,7 +99,16 @@ class Retriever:
         for doc in docs:
             doc_vec = vector(Counter(doc_tokens[doc.id]))
             score = sum(w * doc_vec.get(t, 0.0) for t, w in query_vec.items())
-            if score > 0:
-                hits.append(Hit(doc_id=doc.id, kb_id=doc.kb_id, title=doc.title, content=doc.content, score=round(score, 4)))
+            if score > 0 and score >= min_score:
+                hits.append(
+                    Hit(
+                        doc_id=doc.id,
+                        kb_id=doc.kb_id,
+                        title=doc.title,
+                        content=doc.content,
+                        score=round(score, 4),
+                        snippet=make_snippet(doc.content, query),
+                    )
+                )
         hits.sort(key=lambda h: h.score, reverse=True)
         return hits[:top_k]

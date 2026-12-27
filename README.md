@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | [`01-ops-ticket-platform`](./01-ops-ticket-platform) | 智能运维工单平台 | Spring Boot 2.7 + MyBatis-Plus + Spring Security + JWT + Redis + React 18 + TS + Vite + Docker Compose + GitHub Actions | 后端 `mvn test` 29 个用例通过；前端 `npm run build` 通过 |
 | [`02-ecommerce-order-system`](./02-ecommerce-order-system) | 电商订单系统（后端） | Spring Boot 2.7 + MyBatis-Plus + Redis + JUnit 5 + GitHub Actions | `mvn test` 31 个用例通过 |
-| [`03-dept-knowledge-qa`](./03-dept-knowledge-qa) | 部门知识库问答系统 | FastAPI + SQLAlchemy + Redis + TF-IDF 检索 + 结构化日志 | `pytest` 21 个用例通过 |
+| [`03-dept-knowledge-qa`](./03-dept-knowledge-qa) | 部门知识库问答系统 | FastAPI + SQLAlchemy + Redis + TF-IDF 检索 + 结构化日志 | `pytest` 40 个用例通过 |
 | [`04-ai-dev-workflow`](./04-ai-dev-workflow) | AI 辅助研发流程改造 | Prompt 模板 + GitHub Actions + Python 闸门脚本 | `scripts/review_gate.py` 用样例验证通过 |
 | [`05-zhixuanpian-ai-photo`](./05-zhixuanpian-ai-photo) | 智选片 · AI 摄影素材管理与智能选片平台 | React 18 + TypeScript + Vite + Web Worker + OffscreenCanvas + SSE | `npm run build`（tsc + vite）通过 |
 
@@ -35,6 +35,8 @@
 - 权限结果 Redis 缓存（`perm:user_kb:{userId}`），无权限缓存空串避免穿透
 - 意图识别 → 工具过滤 → 检索 → 结果返回四节点 JSON 结构化日志，按 `trace_id` 串联
 - 未配置模型或调用失败时降级为抽取式回答；pytest 覆盖跨部门隔离、空结果不短路权限等边界
+- 回答可回溯：回答句末带 `[n]`，`sources` 提供 `index` / `kb_name` / `title` / 原文片段 `snippet` / `score`，`GET /api/documents/{doc_id}` 按同一套权限返回完整原文（跨部门 403）
+- 无依据兜底：无命中或得分低于 `RETRIEVAL_MIN_SCORE`（默认 0.08）不调用模型直接提示；模型回答缺少 `[n]` 或编号越界自动回退抽取式；响应带 `evidence_status`（`supported` / `insufficient` / `no_permission` / `smalltalk`），演示见 `03-dept-knowledge-qa/docs/demo-scenario.md`
 
 ### 04 AI 辅助研发流程改造
 - `prompts/code-review.md`：审查范围收敛到空指针、资源未关闭、异常吞噬三类问题，输出结构化 JSON

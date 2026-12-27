@@ -14,6 +14,8 @@ class Settings:
         self.llm_model: str = os.getenv("LLM_MODEL", "qwen-plus")
         self.llm_timeout: float = float(os.getenv("LLM_TIMEOUT", "5"))
         self.top_k: int = int(os.getenv("RETRIEVAL_TOP_K", "3"))
+        # 检索最低得分阈值：低于该值的弱相关命中不当作回答依据（演示数据下相关命中 >= 0.09，无关噪音 <= 0.05）
+        self.retrieval_min_score: float = float(os.getenv("RETRIEVAL_MIN_SCORE", "0.08"))
         self.log_level: str = os.getenv("LOG_LEVEL", "INFO")
 
 
