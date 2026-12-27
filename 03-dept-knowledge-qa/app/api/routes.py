@@ -4,6 +4,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.agents.orchestrator import QAOrchestrator
 from app.config import settings
 from app.database import get_db
 from app.models import Document, KnowledgeBase
@@ -50,6 +51,23 @@ def ask(req: AskRequest, db: Session = Depends(get_db)) -> AskResponse:
         min_score=settings.retrieval_min_score,
     )
     return service.answer(req.user_id, req.question)
+
+
+def build_orchestrator(db: Session) -> QAOrchestrator:
+    return QAOrchestrator(
+        db=db,
+        permission_service=build_permission_service(db),
+        retriever=Retriever(db),
+        llm=default_llm_client(),
+        top_k=settings.top_k,
+        min_score=settings.retrieval_min_score,
+    )
+
+
+@router.get("/agents")
+def list_agents(db: Session = Depends(get_db)) -> dict:
+    """列出已注册的 Agent 与职责：编排器、意图识别、检索、引用校验。"""
+    return {"code": 0, "message": "ok", "data": build_orchestrator(db).registry.describe()}
 
 
 @router.get("/documents/{doc_id}", response_model=DocumentDetail)

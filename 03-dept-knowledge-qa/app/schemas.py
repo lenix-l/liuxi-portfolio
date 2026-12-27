@@ -20,6 +20,32 @@ class SourceItem(BaseModel):
     score: float
 
 
+class AgentTraceItem(BaseModel):
+    seq: int
+    sender: str
+    receiver: str
+    action: str
+    detail: str = ""
+
+
+class VerificationCheck(BaseModel):
+    name: str
+    passed: bool
+    detail: str
+
+
+class VerificationReport(BaseModel):
+    # passed：引用有效；abstained：模型按提示拒答；fallback：模型回答未过校验，回退抽取式；skipped：未进入生成阶段
+    status: str
+    # llm / extractive / rule
+    answer_source: str
+    attempts: int
+    cited: List[int]
+    invalid_citations: List[int]
+    checks: List[VerificationCheck]
+    fallback_reason: str = ""
+
+
 class AskResponse(BaseModel):
     trace_id: str
     answer: str
@@ -29,6 +55,8 @@ class AskResponse(BaseModel):
     tools: List[str]
     kb_ids: List[int]
     sources: List[SourceItem]
+    verification: VerificationReport
+    agent_trace: List[AgentTraceItem]
 
 
 class DocumentDetail(BaseModel):

@@ -56,16 +56,31 @@ class LLMClient:
             except Exception:
                 pass
         # 模型不可用、回答为空、没带引用或引用了不存在的编号：统一回退到带引用的抽取式回答
-        return self._extractive_answer(hits)
+        return self.extractive_answer(hits)
 
-    def _call_llm(self, question: str, hits: List[Hit]) -> str:
+    def generate(self, question: str, hits: List[Hit], revision_note: str = "") -> str:
+        """单次模型生成：带 revision_note 时把上次引用校验失败原因写进提示词要求重答。
+
+        不做校验、不吞异常，由 CitationAgent 决定重试、采纳还是回退抽取式。
+        """
+        if revision_note:
+            return self._call_llm(question, hits, revision_note=revision_note)
+        return self._call_llm(question, hits)
+
+    def _call_llm(self, question: str, hits: List[Hit], revision_note: str = "") -> str:
         context = "\n\n".join(f"[{i + 1}] {h.title}\n{h.content}" for i, h in enumerate(hits))
+        user_content = f"资料：\n{context}\n\n问题：{question}"
+        if revision_note:
+            user_content += (
+                f"\n\n上次回答未通过引用校验：{revision_note}。"
+                f"请重新回答，句末标注资料编号 [n]；资料不足只输出「{ABSTAIN_TEXT}」，不要输出编号。"
+            )
         payload = {
             "model": self.model,
             "temperature": 0.1,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": f"资料：\n{context}\n\n问题：{question}"},
+                {"role": "user", "content": user_content},
             ],
         }
         headers = {"Content-Type": "application/json"}
@@ -78,7 +93,7 @@ class LLMClient:
         return data["choices"][0]["message"]["content"].strip()
 
     @staticmethod
-    def _extractive_answer(hits: List[Hit]) -> str:
+    def extractive_answer(hits: List[Hit]) -> str:
         top = hits[0]
         content = top.content.strip().replace("\n", " ")
         if len(content) > 180:

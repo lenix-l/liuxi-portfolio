@@ -57,6 +57,40 @@ def test_ask_exposes_evidence_and_citation(client, seed):
     assert "TTL" in source["snippet"]
 
 
+def test_agents_endpoint_lists_registered_agents(client):
+    resp = client.get("/api/agents")
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert [item["name"] for item in data] == ["intent_agent", "retrieval_agent", "citation_agent"]
+    assert all(item["role"] for item in data)
+
+
+def test_ask_exposes_verification_and_agent_trace(client, seed):
+    resp = client.post(
+        "/api/qa/ask",
+        json={"user_id": seed["users"]["alice"], "question": "权限缓存 TTL 是多少"},
+    )
+    body = resp.json()
+    verification = body["verification"]
+    assert verification["status"] == "passed"
+    assert verification["cited"] == [1]
+    assert verification["attempts"] == 0
+    actions = [item["action"] for item in body["agent_trace"]]
+    assert actions[0] == "classify"
+    assert actions[-1] == "verified"
+    assert "generate_verify" in actions
+
+
+def test_ask_insufficient_skips_citation_agent(client, seed):
+    resp = client.post(
+        "/api/qa/ask",
+        json={"user_id": seed["users"]["alice"], "question": "公司的报销标准是多少"},
+    )
+    body = resp.json()
+    assert body["verification"]["status"] == "skipped"
+    assert "citation_agent" not in [item["receiver"] for item in body["agent_trace"]]
+
+
 def test_ask_returns_insufficient_evidence_when_nothing_matched(client, seed):
     resp = client.post(
         "/api/qa/ask",

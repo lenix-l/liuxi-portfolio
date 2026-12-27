@@ -33,3 +33,8 @@ if not logger.handlers:
 def log_node(node: str, **fields: Any) -> None:
     """在链路节点输出一条结构化日志，便于按 trace_id 检索排障。"""
     logger.info(node, extra={"extra_fields": {"node": node, **fields}})
+
+
+def log_agent(trace_id: str, **fields: Any) -> None:
+    """多智能体协作消息日志（node=agent），与四个链路节点日志分开，便于单独统计 Agent 往返。"""
+    logger.info("agent", extra={"extra_fields": {"node": "agent", "trace_id": trace_id, **fields}})
